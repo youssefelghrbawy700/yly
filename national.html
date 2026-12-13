@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة المحافظات · YLY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#0f1730;--mu:#667089;--bd:#e2e6f0;--pr:#2f6bf0;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1226;--card:#121c36;--tx:#eaf0ff;--mu:#97a3c2;--bd:#233055;--pr:#5b8cff;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Cairo,system-ui,sans-serif;padding:max(12px,env(safe-area-inset-top)) 12px 40px}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:6px 0 14px}
+h1{margin:0;font-size:22px}
+.mu{color:var(--mu);font-size:13px}
+button,input{font:inherit}
+button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 12px;cursor:pointer}
+button.p{background:var(--pr);border-color:var(--pr);color:#fff;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+input{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:9px 10px;min-width:0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.login{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.login input{flex:1;min-width:160px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.tile b{display:block;font-size:26px;font-weight:800;line-height:1.2}
+.tile span{color:var(--mu);font-size:13px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{position:sticky;top:0;background:var(--card);text-align:start;font-weight:700;padding:10px 8px;border-bottom:2px solid var(--bd);cursor:pointer;white-space:nowrap;user-select:none}
+.tbl td{padding:10px 8px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.tbl tr.tot td{font-weight:800;border-top:2px solid var(--bd);background:rgba(127,127,127,.06)}
+.gov{font-weight:800}
+.bar{height:6px;border-radius:3px;background:rgba(127,127,127,.2);margin-top:5px;overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;border-radius:3px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;border:1px solid var(--bd);color:var(--mu)}
+.badge.b{color:var(--bad);border-color:var(--bad)}.badge.w{color:var(--warn);border-color:var(--warn)}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.inl{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.inl input{flex:1;min-width:120px;padding:6px 8px}
+.empty{padding:26px;text-align:center;color:var(--mu)}
+@media(max-width:760px){
+  .tbl thead{display:none}.tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{border:1px solid var(--bd);border-radius:12px;margin-bottom:10px;padding:8px;background:var(--card)}
+  .tbl td{border:0;padding:5px 6px;display:flex;justify-content:space-between;gap:10px}
+  .tbl td::before{content:attr(data-l);color:var(--mu);font-size:12px}
+  .tbl tr.tot{background:rgba(127,127,127,.08)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1 id="ttl"></h1><div class="mu" id="sub"></div></div>
+    <div class="row-actions">
+      <button id="bLang"></button><button id="bCsv"></button><button class="p" id="bRef"></button>
+    </div>
+  </header>
+  <div class="card login" id="loginBox">
+    <input id="em" type="email" autocomplete="username" inputmode="email">
+    <input id="pw" type="password" autocomplete="current-password">
+    <button class="p" id="bLogin"></button>
+    <span class="mu" id="loginHint" style="flex-basis:100%"></span>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="card" style="padding:0;overflow:auto">
+    <table class="tbl"><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+    <div class="empty" id="empty" style="display:none"></div>
+  </div>
+  <p class="mu" id="foot" style="margin-top:14px"></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="registry.js"></script>
+<script>
+/* ======================= نصوص (عربي / English) ======================= */
+const T={
+ ar:{ttl:"🌍 لوحة المحافظات",sub:"أرقام مجمّعة من كل محافظة — بدون أي بيانات شخصية",ref:"تحديث",csv:"تصدير Excel",lang:"English",
+  em:"الإيميل",pw:"الباسورد",login:"دخول للكل",hint:"نفس إيميلك كأدمن في المحافظات. الباسورد مش بيتخزّن، والجلسة بتتحفظ في المتصفح بس.",
+  gov:"المحافظة",members:"الأعضاء",active:"نشطين (7 أيام)",att:"الحضور (30 يوم)",rating:"متوسط التقييم",forms:"فورمز مفتوحة",overdue:"تاسكات متأخرة",reviews:"مراجعات مستنية",last:"آخر نشاط",open:"فتح",
+  tot:"الإجمالي / المتوسط",s_login:"🔑 محتاج دخول",s_forbidden:"حسابك مش أدمن هنا",s_nofn:"الدالة مش منشورة",s_down:"غير متاح (متوقف؟)",s_error:"خطأ",s_loading:"بيحمّل…",
+  go:"ادخل",none:"—",never:"أبدًا",ago:"من",d:"يوم",h:"ساعة",m:"دقيقة",now:"دلوقتي",month:"شهر",
+  empty:"مفيش محافظات جاهزة في registry.js",foot:"التقييم = متوسط نسبة درجة العضو من النهاية العظمى للجنته في آخر شهر فيه تقييمات. الحضور = حاضر ÷ كل التسجيلات (نزول/سيشن/اجتماعات) آخر 30 يوم. تاسكات متأخرة = عدّى ديدلاينها وباب التسليم مفتوح.",
+  wk:"نشاط ضعيف",lowatt:"حضور منخفض",lowrate:"تقييم منخفض",at:"آخر تحديث"},
+ en:{ttl:"🌍 Governorates dashboard",sub:"Aggregated numbers from every governorate — no personal data",ref:"Refresh",csv:"Export Excel",lang:"العربية",
+  em:"Email",pw:"Password",login:"Sign in to all",hint:"Use your admin email in the governorates. The password isn't stored; sessions stay in this browser only.",
+  gov:"Governorate",members:"Members",active:"Active (7d)",att:"Attendance (30d)",rating:"Avg rating",forms:"Open forms",overdue:"Overdue tasks",reviews:"Pending reviews",last:"Last activity",open:"Open",
+  tot:"Total / average",s_login:"🔑 Sign-in needed",s_forbidden:"Not an admin here",s_nofn:"Function not deployed",s_down:"Unavailable (paused?)",s_error:"Error",s_loading:"Loading…",
+  go:"Sign in",none:"—",never:"never",ago:"",d:"d ago",h:"h ago",m:"m ago",now:"just now",month:"month",
+  empty:"No ready governorates in registry.js",foot:"Rating = average of each member's score as % of their committee's maximum, latest month with ratings. Attendance = present ÷ all records (field trips/sessions/meetings) over 30 days. Overdue tasks = deadline passed while submissions are still open.",
+  wk:"Low activity",lowatt:"Low attendance",lowrate:"Low rating",at:"Updated"}
+};
+let LANG=(()=>{try{return localStorage.getItem("nat_lang")||"ar"}catch(e){return"ar"}})();
+const t=k=>(T[LANG]&&T[LANG][k])||T.ar[k]||k;
+
+/* ======================= منطق نقي (متجرّب) ======================= */
+const pct=(n,d)=>d?Math.round(n/d*1000)/10:null;
+function level(v,lo,mid){if(v==null)return"";return v<lo?"bad":v<mid?"warn":"ok"}          // أحمر/أصفر/أخضر
+function aggregate(rows){
+  const ok=rows.filter(r=>r.state==="ok"&&r.d);
+  const sum=k=>ok.reduce((s,r)=>s+(+r.d[k]||0),0);
+  const withAtt=ok.filter(r=>r.d.attendance_pct!=null),withRt=ok.filter(r=>r.d.rating&&r.d.rating.n);
+  const rn=withRt.reduce((s,r)=>s+r.d.rating.n,0);
+  return{
+    govs:ok.length,total:rows.length,
+    members:sum("members"),active7:sum("active7"),
+    attendance:withAtt.length?Math.round(withAtt.reduce((s,r)=>s+r.d.attendance_pct,0)/withAtt.length*10)/10:null,
+    rating:rn?Math.round(withRt.reduce((s,r)=>s+r.d.rating.pct*r.d.rating.n,0)/rn*10)/10:null,    // متوسط مرجّح بعدد المقيَّمين
+    forms:sum("forms_open"),overdue:sum("tasks_overdue"),reviews:sum("reviews_pending")}}
+function agoText(iso,now){
+  if(!iso)return t("never");
+  const s=Math.max(0,(now-new Date(iso).getTime())/1000);
+  if(s<90)return t("now");
+  const m=s/60;if(m<60)return Math.round(m)+" "+t("m");
+  const h=m/60;if(h<48)return Math.round(h)+" "+t("h");
+  return Math.round(h/24)+" "+t("d")}
+function sortRows(rows,key,dir){
+  const val=r=>{const d=r.d||{};
+    switch(key){case"gov":return r.g.slug;case"members":return d.members;case"active":return d.members?d.active7/d.members:null;case"att":return d.attendance_pct;
+      case"rating":return d.rating?d.rating.pct:null;case"forms":return d.forms_open;case"overdue":return d.tasks_overdue;case"reviews":return d.reviews_pending;
+      case"last":return d.last_seen?new Date(d.last_seen).getTime():null;default:return null}};
+  return rows.slice().sort((a,b)=>{const x=val(a),y=val(b);
+    if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;       // الفاضي دايمًا في الآخر
+    return(typeof x==="string"?x.localeCompare(y):x-y)*dir})}
+function toCsv(rows,now){
+  const h=["slug","gov","members","active7","attendance_pct","rating_pct","rating_n","rating_month","forms_open","tasks_overdue","reviews_pending","last_seen","status"];
+  const c=v=>`"${String(v==null?"":v).replace(/"/g,'""')}"`;
+  const body=rows.map(r=>{const d=r.d||{},rt=d.rating||{};return[r.g.slug,(r.g.ar||r.g.slug),d.members,d.active7,d.attendance_pct,rt.pct,rt.n,rt.month,d.forms_open,d.tasks_overdue,d.reviews_pending,d.last_seen,r.state]});
+  return"\ufeff"+[h].concat(body).map(r=>r.map(c).join(",")).join("\n")}
+
+/* ======================= الاتصال بالمحافظات ======================= */
+const GOVS=(window.GOVS||[]).filter(g=>g&&g.url&&g.key&&/^https:\/\//.test(g.url));
+const clients={};
+const client=g=>clients[g.slug]||(clients[g.slug]=window.supabase.createClient(g.url,g.key));   // نفس مفتاح التخزين اللي بيستخدمه الموقع: الجلسة مشتركة
+let rows=GOVS.map(g=>({g,state:"loading"})),sortKey="gov",sortDir=1,stamp=null;
+
+async function session(g,email,pass){
+  const c=client(g);
+  const cur=(await c.auth.getSession()).data.session;if(cur)return cur;
+  if(!email||!pass)return null;
+  const r=await c.auth.signInWithPassword({email,password:pass});
+  return r.error?null:r.data.session}
+async function callSummary(g,tok){
+  return fetch(g.url+"/functions/v1/bello-agent",{method:"POST",headers:{apikey:g.key,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({mode:"gov_summary"})})}
+async function loadOne(g,email,pass){
+  const row={g,state:"loading"};
+  try{
+    let s=await session(g,email,pass);
+    if(!s){row.state="login";return row}
+    let r=await callSummary(g,s.access_token);
+    if(r.status===401){                                       // توكن قديم: جدّد مرة وجرّب تاني
+      const x=await client(g).auth.refreshSession();s=x.data&&x.data.session;
+      if(!s){row.state="login";return row}
+      r=await callSummary(g,s.access_token)}
+    const j=await r.json().catch(()=>({}));
+    if(r.status===403){row.state="forbidden";return row}
+    if(r.status===404){row.state="nofn";return row}
+    if(!r.ok||!j.ok){row.state="error";row.err=j.error||("HTTP "+r.status);return row}
+    row.state="ok";row.d=j}
+  catch(e){row.state="down";row.err=String(e&&e.message||e)}
+  return row}
+async function loadAll(email,pass){
+  rows=GOVS.map(g=>({g,state:"loading"}));render();
+  rows=await Promise.all(GOVS.map(g=>loadOne(g,email,pass)));
+  stamp=Date.now();render()}
+async function loginOne(slug){
+  const g=GOVS.find(x=>x.slug===slug),em=document.getElementById("e-"+slug).value.trim(),pw=document.getElementById("p-"+slug).value;
+  if(!em||!pw)return;
+  const row=await loadOne(g,em,pw);rows=rows.map(r=>r.g.slug===slug?row:r);render()}
+window.loginOne=loginOne;
+
+/* ======================= العرض ======================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf=n=>n==null?t("none"):Number(n).toLocaleString(LANG==="ar"?"ar-EG":"en-US");
+const pf=v=>v==null?t("none"):nf(v)+"%";
+const colorOf={ok:"var(--ok)",warn:"var(--warn)",bad:"var(--bad)","":"var(--mu)"};
+function bar(v,lvl){return v==null?"":`<div class="bar"><i style="width:${Math.min(100,v)}%;background:${colorOf[lvl]}"></i></div>`}
+function stateCell(r){
+  const k="s_"+r.state;
+  if(r.state==="login")return`<div class="badge w">${t(k)}</div><div class="inl"><input id="e-${r.g.slug}" type="email" placeholder="${t("em")}" value="${esc(lastEmail())}"><input id="p-${r.g.slug}" type="password" placeholder="${t("pw")}"><button class="p" onclick="loginOne('${r.g.slug}')">${t("go")}</button></div>`;
+  return`<span class="badge ${r.state==="loading"?"":"b"}">${t(k)}</span>${r.err?`<div class="mu" dir="ltr">${esc(String(r.err).slice(0,80))}</div>`:""}`}
+function lastEmail(){try{return localStorage.getItem("nat_email")||""}catch(e){return""}}
+function link(g){return location.pathname.replace(/[^\/]*$/,"")+"?g="+encodeURIComponent(g.slug)}
+function render(){
+  document.documentElement.lang=LANG;document.documentElement.dir=LANG==="ar"?"rtl":"ltr";
+  $("ttl").textContent=t("ttl");$("sub").textContent=t("sub")+(stamp?" · "+t("at")+" "+new Date(stamp).toLocaleTimeString(LANG==="ar"?"ar-EG":"en-GB",{hour:"2-digit",minute:"2-digit"}):"");
+  $("bRef").textContent="⟳ "+t("ref");$("bCsv").textContent="⬇ "+t("csv");$("bLang").textContent=t("lang");
+  $("em").placeholder=t("em");$("pw").placeholder=t("pw");$("bLogin").textContent=t("login");$("loginHint").textContent=t("hint");$("foot").textContent=t("foot");
+  $("loginBox").style.display=rows.some(r=>r.state==="login")?"flex":"none";
+  if(!GOVS.length){$("empty").style.display="block";$("empty").textContent=t("empty");$("tiles").innerHTML="";$("thead").innerHTML="";$("tbody").innerHTML="";return}
+  $("empty").style.display="none";
+  const a=aggregate(rows),now=Date.now();
+  const tile=(v,l,c)=>`<div class="card tile"><b class="${c||""}">${v}</b><span>${l}</span></div>`;
+  $("tiles").innerHTML=tile(`${a.govs}/${a.total}`,t("gov"))+tile(nf(a.members),t("members"))+tile(pf(pct(a.active7,a.members)),t("active"),level(pct(a.active7,a.members),30,50))+
+    tile(pf(a.attendance),t("att"),level(a.attendance,60,75))+tile(pf(a.rating),t("rating"),level(a.rating,60,75))+tile(nf(a.overdue),t("overdue"),a.overdue?"warn":"ok");
+  const cols=[["gov","gov"],["members","members"],["active","active"],["att","att"],["rating","rating"],["forms","forms"],["overdue","overdue"],["reviews","reviews"],["last","last"]];
+  $("thead").innerHTML="<tr>"+cols.map(([k,l])=>`<th data-k="${k}">${t(l)}${sortKey===k?(sortDir>0?" ▲":" ▼"):""}</th>`).join("")+"<th></th></tr>";
+  $("thead").querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortDir=sortKey===k?-sortDir:1;sortKey=k;render()});
+  const body=sortRows(rows,sortKey,sortDir).map(r=>{
+    const name=esc(LANG==="ar"?(r.g.ar||r.g.slug):(r.g.en||r.g.slug)),d=r.d;
+    if(!d)return`<tr><td data-l="${t("gov")}" class="gov">${name}</td><td colspan="8" data-l="">${stateCell(r)}</td><td><a href="${link(r.g)}"><button>${t("open")}</button></a></td></tr>`;
+    const ap=pct(d.active7,d.members),al=level(ap,30,50),tl=level(d.attendance_pct,60,75),rp=d.rating?d.rating.pct:null,rl=level(rp,60,75);
+    const flags=[ap!=null&&ap<30?t("wk"):"",tl==="bad"?t("lowatt"):"",rl==="bad"?t("lowrate"):""].filter(Boolean);
+    return`<tr>
+      <td data-l="${t("gov")}"><span class="gov">${name}</span>${flags.length?`<div>${flags.map(f=>`<span class="badge b">⚠️ ${f}</span>`).join(" ")}</div>`:""}${d.errors?`<div class="mu" dir="ltr" title="${esc(JSON.stringify(d.errors))}">⚠ ${esc(Object.keys(d.errors).join(", "))}</div>`:""}</td>
+      <td data-l="${t("members")}">${nf(d.members)}</td>
+      <td data-l="${t("active")}"><span class="${al}">${pf(ap)}</span>${bar(ap,al)}</td>
+      <td data-l="${t("att")}"><span class="${tl}">${pf(d.attendance_pct)}</span>${bar(d.attendance_pct,tl)}</td>
+      <td data-l="${t("rating")}"><span class="${rl}">${pf(rp)}</span>${bar(rp,rl)}${d.rating?`<div class="mu">${nf(d.rating.n)} · ${esc(d.rating.month)}</div>`:""}</td>
+      <td data-l="${t("forms")}">${nf(d.forms_open)}</td>
+      <td data-l="${t("overdue")}"><span class="${d.tasks_overdue?"warn":""}">${nf(d.tasks_overdue)}</span></td>
+      <td data-l="${t("reviews")}">${nf(d.reviews_pending)}</td>
+      <td data-l="${t("last")}">${esc(agoText(d.last_seen,now))}</td>
+      <td><a href="${link(r.g)}"><button class="p">${t("open")}</button></a></td></tr>`}).join("");
+  const tot=`<tr class="tot"><td data-l="${t("gov")}">${t("tot")}</td><td data-l="${t("members")}">${nf(a.members)}</td><td data-l="${t("active")}">${pf(pct(a.active7,a.members))}</td><td data-l="${t("att")}">${pf(a.attendance)}</td><td data-l="${t("rating")}">${pf(a.rating)}</td><td data-l="${t("forms")}">${nf(a.forms)}</td><td data-l="${t("overdue")}">${nf(a.overdue)}</td><td data-l="${t("reviews")}">${nf(a.reviews)}</td><td></td><td></td></tr>`;
+  $("tbody").innerHTML=body+tot}
+
+/* ======================= الأزرار ======================= */
+if(typeof document!=="undefined"&&document.getElementById&&$("bRef")){
+  $("bRef").onclick=()=>loadAll();
+  $("bLang").onclick=()=>{LANG=LANG==="ar"?"en":"ar";try{localStorage.setItem("nat_lang",LANG)}catch(e){}render()};
+  $("bCsv").onclick=()=>{const b=new Blob([toCsv(rows,Date.now())],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="governorates-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+  $("bLogin").onclick=()=>{const e=$("em").value.trim(),p=$("pw").value;if(!e||!p)return;try{localStorage.setItem("nat_email",e)}catch(x){}loadAll(e,p)};
+  $("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("bLogin").click()});
+  $("em").value=lastEmail();
+  render();loadAll();
+}
+</script>
+</body>
+</html>
